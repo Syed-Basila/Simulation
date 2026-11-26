@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DSA Sort and Search Simulator</title>
+<style>
+:root{--bg:#f6f7f9;--fg:#16202b;--mut:#5d6b7a;--card:#fff;--bd:#d5dbe3;--bar:#3b6fd4;--cmp:#e8a100;--swp:#d6335a;--ok:#1f9d55;--pv:#7a4fc9;--btn:#16202b;--btnfg:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10161d;--fg:#e6ebf1;--mut:#92a0b0;--card:#18212b;--bd:#2c3846;--bar:#5b8def;--cmp:#f2b52e;--swp:#ef5b80;--ok:#3ec27a;--pv:#a07af0;--btn:#e6ebf1;--btnfg:#10161d}}
+:root[data-theme="dark"]{--bg:#10161d;--fg:#e6ebf1;--mut:#92a0b0;--card:#18212b;--bd:#2c3846;--bar:#5b8def;--cmp:#f2b52e;--swp:#ef5b80;--ok:#3ec27a;--pv:#a07af0;--btn:#e6ebf1;--btnfg:#10161d}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;line-height:1.45;padding:16px}
+main{max-width:860px;margin:0 auto}
+h1{font-size:1.5rem;margin:0 0 4px}
+p.sub{color:var(--mut);margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px;margin-bottom:12px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+label{display:flex;flex-direction:column;font-size:.85rem;color:var(--mut);gap:3px}
+input,select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--bd);border-radius:6px;padding:7px 9px;min-width:0}
+input[type=text]{width:260px;max-width:100%}
+input[type=number]{width:90px}
+button{font:inherit;cursor:pointer;border:1px solid var(--bd);background:var(--card);color:var(--fg);border-radius:6px;padding:7px 13px}
+button.p{background:var(--btn);color:var(--btnfg);border-color:var(--btn)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--bar);outline-offset:2px}
+#box{display:flex;align-items:flex-end;gap:4px;height:270px;padding-top:6px}
+.col{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;text-align:center}
+.b{border-radius:4px 4px 0 0;position:relative;transition:height .25s,background .15s,opacity .15s}
+.b span{position:absolute;top:-18px;left:0;right:0;font-size:.78rem;font-weight:600}
+.col i{font-style:normal;font-size:.7rem;color:var(--mut);margin-top:3px}
+#msg{font-weight:600;min-height:2.6em}
+.stats{display:flex;flex-wrap:wrap;gap:16px;color:var(--mut);font-size:.9rem}
+.stats b{color:var(--fg)}
+.leg{display:flex;flex-wrap:wrap;gap:12px;font-size:.8rem;color:var(--mut);margin-top:8px}
+.leg s{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px;text-decoration:none}
+#err{color:var(--swp);font-size:.85rem;min-height:1.2em;margin-top:6px}
+</style>
+</head>
+<body>
+<main>
+<h1>DSA simulator: sorting and searching</h1>
+<p class="sub">Type your own numbers, pick an algorithm and step through it.</p>
+
+<div class="card">
+<div class="row">
+<label>Algorithm
+<select id="alg">
+<optgroup label="Sorting">
+<option value="bubble">Bubble sort</option>
+<option value="selection">Selection sort</option>
+<option value="insertion">Insertion sort</option>
+<option value="merge">Merge sort</option>
+<option value="quick">Quick sort</option>
+</optgroup>
+<optgroup label="Searching">
+<option value="linear">Linear search</option>
+<option value="binary">Binary search</option>
+</optgroup>
+</select></label>
+<label>Numbers (comma or space separated, up to 20)
+<input type="text" id="inp" value="30, 10, 40, 20, 50, 5"></label>
+<label id="keyL" style="display:none">Search for
+<input type="number" id="key" value="40"></label>
+<button id="rnd">Random</button>
+<button id="go" class="p">Load</button>
+</div>
+<div id="err"></div>
+</div>
+
+<div class="card">
+<div id="box" aria-live="polite"></div>
+<div class="leg">
+<span><s style="background:var(--bar)"></s>Unsorted</span>
+<span><s style="background:var(--cmp)"></s>Comparing</span>
+<span><s style="background:var(--swp)"></s>Swap or move</span>
+<span><s style="background:var(--pv)"></s>Pivot or middle</span>
+<span><s style="background:var(--ok)"></s>Sorted or found</span>
+</div>
+</div>
+
+<div class="card">
+<div id="msg"></div>
+<div class="stats">
+<span>Step <b id="st">0</b> / <b id="tot">0</b></span>
+<span>Comparisons <b id="cm">0</b></span>
+<span id="swW">Swaps or moves <b id="sw">0</b></span>
+<span>Time complexity <b id="cx"></b></span>
+</div>
+</div>
+
+<div class="card">
+<div class="row">
+<button id="reset">Reset</button>
+<button id="prev">Previous</button>
+<button id="play" class="p">Play</button>
+<button id="next">Next</button>
+<label>Speed
+<input type="range" id="spd" min="1" max="10" value="5"></label>
+</div>
+</div>
+</main>
+
+<script>
+var steps=[],idx=0,timer=null,cnt,done,alg;
+var CX={bubble:"O(n²)",selection:"O(n²)",insertion:"O(n²)",merge:"O(n log n)",quick:"O(n log n) average",linear:"O(n)",binary:"O(log n)"};
+var $=function(i){return document.getElementById(i)};
+
+function S(a,o){o=o||{};steps.push({a:a.slice(),c:o.c||[],s:o.s||[],p:o.p===undefined?-1:o.p,d:done.slice(),r:o.r||null,m:o.m,cm:cnt.cmp,sw:cnt.sw})}
+
+function bubble(a){var n=a.length,i,j,t;
+ for(i=0;i<n-1;i++){for(j=0;j<n-i-1;j++){cnt.cmp++;S(a,{c:[j,j+1],m:"Compare "+a[j]+" and "+a[j+1]});
+  if(a[j]>a[j+1]){t=a[j];a[j]=a[j+1];a[j+1]=t;cnt.sw++;S(a,{s:[j,j+1],m:"Left is bigger, so swap them"})}}
+  done.push(n-i-1);S(a,{m:a[n-i-1]+" has bubbled to its final place"})}
+ done.push(0);S(a,{m:"Sorted"})}
+
+function selection(a){var n=a.length,i,j,m,t;
+ for(i=0;i<n-1;i++){m=i;S(a,{p:m,m:"Pass "+(i+1)+": assume index "+i+" ("+a[i]+") is the smallest"});
+  for(j=i+1;j<n;j++){cnt.cmp++;S(a,{c:[j],p:m,m:"Is "+a[j]+" smaller than current minimum "+a[m]+"?"});
+   if(a[j]<a[m]){m=j;S(a,{p:m,m:"Yes, new minimum is "+a[m]+" at index "+m})}}
+  if(m!==i){t=a[i];a[i]=a[m];a[m]=t;cnt.sw++;S(a,{s:[i,m],m:"Swap the minimum into index "+i})}
+  done.push(i);S(a,{m:"Index "+i+" is now final"})}
+ done.push(n-1);S(a,{m:"Sorted"})}
+
+function insertion(a){var n=a.length,i,j,k;done.push(0);S(a,{m:"First element is a sorted part of size 1"});
+ for(i=1;i<n;i++){k=a[i];j=i-1;S(a,{p:i,m:"Take "+k+" and insert it into the sorted part"});
+  while(j>=0){cnt.cmp++;S(a,{c:[j],p:i,m:"Is "+a[j]+" bigger than "+k+"?"});
+   if(a[j]>k){a[j+1]=a[j];cnt.sw++;S(a,{s:[j,j+1],m:"Yes, shift "+a[j]+" one place right"});j--}else break}
+  a[j+1]=k;done=[];for(var x=0;x<=i;x++)done.push(x);S(a,{m:"Place "+k+" at index "+(j+1)})}
+ S(a,{m:"Sorted"})}
+
+function merge(a){
+ function ms(l,r){if(l>=r)return;var m=(l+r>>1);ms(l,m);ms(m+1,r);
+  var L=a.slice(l,m+1),R=a.slice(m+1,r+1),i=0,j=0,k=l;
+  S(a,{r:[l,r],m:"Merge two sorted halves ["+l+".."+m+"] and ["+(m+1)+".."+r+"]"});
+  while(i<L.length&&j<R.length){cnt.cmp++;S(a,{r:[l,r],c:[l+i,m+1+j],m:"Compare "+L[i]+" and "+R[j]});
+   a[k]=L[i]<=R[j]?L[i++]:R[j++];cnt.sw++;S(a,{r:[l,r],s:[k],m:"Write "+a[k]+" to index "+k});k++}
+  while(i<L.length){a[k]=L[i++];cnt.sw++;S(a,{r:[l,r],s:[k],m:"Copy leftover "+a[k]+" to index "+k});k++}
+  while(j<R.length){a[k]=R[j++];cnt.sw++;S(a,{r:[l,r],s:[k],m:"Copy leftover "+a[k]+" to index "+k});k++}}
+ ms(0,a.length-1);for(var x=0;x<a.length;x++)done.push(x);S(a,{m:"Sorted"})}
+
+function quick(a){
+ function qs(l,h){if(l>h)return;if(l===h){done.push(l);S(a,{m:"Single element "+a[l]+" is in place"});return}
+  var p=a[h],i=l-1,j,t;S(a,{p:h,r:[l,h],m:"Pivot is the last element: "+p});
+  for(j=l;j<h;j++){cnt.cmp++;S(a,{c:[j],p:h,r:[l,h],m:"Is "+a[j]+" smaller than pivot "+p+"?"});
+   if(a[j]<p){i++;if(i!==j){t=a[i];a[i]=a[j];a[j]=t;cnt.sw++;S(a,{s:[i,j],p:h,r:[l,h],m:"Yes, swap it into the left part"})}}}
+  t=a[i+1];a[i+1]=a[h];a[h]=t;cnt.sw++;done.push(i+1);S(a,{s:[i+1,h],r:[l,h],m:"Put pivot "+p+" at its final index "+(i+1)});
+  qs(l,i);qs(i+2,h)}
+ qs(0,a.length-1);done=[];for(var x=0;x<a.length;x++)done.push(x);S(a,{m:"Sorted"})}
+
+function linear(a,key){
+ for(var i=0;i<a.length;i++){cnt.cmp++;S(a,{c:[i],m:"Is a["+i+"] = "+a[i]+" equal to "+key+"?"});
+  if(a[i]===key){done=[i];S(a,{m:"Found "+key+" at index "+i});return}}
+ S(a,{m:key+" is not in the array"})}
+
+function binary(a,key){var lo=0,hi=a.length-1,mid;
+ S(a,{r:[lo,hi],m:"Binary search needs a sorted array, so your numbers were sorted first"});
+ while(lo<=hi){mid=lo+((hi-lo)>>1);cnt.cmp++;S(a,{r:[lo,hi],p:mid,m:"low="+lo+", high="+hi+", mid="+mid+". Compare a[mid] = "+a[mid]+" with "+key});
+  if(a[mid]===key){done=[mid];S(a,{p:mid,m:"Found "+key+" at index "+mid});return}
+  if(key<a[mid]){hi=mid-1;S(a,{r:hi>=lo?[lo,hi]:[-1,-1],m:key+" is smaller, so search the left half"})}
+  else{lo=mid+1;S(a,{r:lo<=hi?[lo,hi]:[-1,-1],m:key+" is bigger, so search the right half"})}}
+ S(a,{r:[-1,-1],m:"low passed high, so "+key+" is not in the array"})}
+
+function parse(){
+ var v=$("inp").value.split(/[\s,]+/).filter(Boolean).map(Number);
+ if(!v.length||v.some(function(x){return isNaN(x)||x<0})){$("err").textContent="Enter only non-negative numbers, for example 30, 10, 40.";return null}
+ if(v.length>20){$("err").textContent="Use at most 20 numbers so the bars stay readable.";return null}
+ $("err").textContent="";return v}
+
+function load(){
+ var v=parse();if(!v)return;pause();alg=$("alg").value;
+ var isS=alg==="linear"||alg==="binary",key=Number($("key").value);
+ if(isS&&isNaN(key)){$("err").textContent="Enter a number to search for.";return}
+ if(alg==="binary")v.sort(function(a,b){return a-b});
+ steps=[];cnt={cmp:0,sw:0};done=[];
+ S(v,{m:isS?"Searching for "+key:"Initial array. Press Play or Next."});
+ ({bubble:bubble,selection:selection,insertion:insertion,merge:merge,quick:quick,linear:linear,binary:binary})[alg](v.slice(),key);
+ idx=0;$("cx").textContent=CX[alg];$("swW").style.display=isS?"none":"";draw()}
+
+function draw(){
+ var t=steps[idx],mx=Math.max.apply(null,t.a.concat([1]));
+ $("box").innerHTML=t.a.map(function(v,i){
+  var col="var(--bar)";
+  if(t.d.indexOf(i)>-1)col="var(--ok)";
+  if(t.p===i)col="var(--pv)";
+  if(t.c.indexOf(i)>-1)col="var(--cmp)";
+  if(t.s.indexOf(i)>-1)col="var(--swp)";
+  var dim=t.r&&(i<t.r[0]||i>t.r[1])?.28:1;
+  return '<div class="col"><div class="b" style="height:'+Math.max(v/mx*88,3)+'%;background:'+col+';opacity:'+dim+'"><span>'+v+'</span></div><i>'+i+'</i></div>'}).join("");
+ $("msg").textContent=t.m||"";$("st").textContent=idx;$("tot").textContent=steps.length-1;
+ $("cm").textContent=t.cm;$("sw").textContent=t.sw}
+
+function next(){if(idx<steps.length-1){idx++;draw();return true}pause();return false}
+function prev(){if(idx>0){idx--;draw()}}
+function pause(){if(timer){clearInterval(timer);timer=null}$("play").textContent="Play"}
+function play(){
+ if(timer){pause();return}
+ if(idx>=steps.length-1)idx=0;
+ $("play").textContent="Pause";
+ timer=setInterval(next,1100-$("spd").value*100)}
+
+$("go").onclick=load;
+$("alg").onchange=function(){var s=this.value==="linear"||this.value==="binary";$("keyL").style.display=s?"":"none";load()};
+$("rnd").onclick=function(){var n=8,a=[];for(var i=0;i<n;i++)a.push(Math.floor(Math.random()*90)+5);$("inp").value=a.join(", ");
+ if(!$("keyL").style.display)$("key").value=a[Math.floor(Math.random()*n)];load()};
+$("next").onclick=function(){pause();next()};
+$("prev").onclick=function(){pause();prev()};
+$("reset").onclick=function(){pause();idx=0;draw()};
+$("play").onclick=play;
+$("spd").oninput=function(){if(timer){pause();play()}};
+load();
+</script>
+</body>
+</html>
